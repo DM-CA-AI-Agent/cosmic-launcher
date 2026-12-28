@@ -1,29 +1,74 @@
-mod components;
-#[rustfmt::skip]
+// SPDX-License-Identifier: GPL-3.0-only
+
 mod config;
-mod app;
+mod desktop;
 mod localize;
-mod subscriptions;
+mod service;
+mod state;
+mod tasks;
+mod view;
+
+use std::sync::Arc;
+
+use clap::Parser;
+use cosmic_gpui::{CosmicTheme, Instance};
+use gpui::{AppContext, QuitMode};
 use tracing::info;
 
-use localize::localize;
-
 use crate::config::VERSION;
+use crate::tasks::Args;
+use crate::view::{APP_ID, Launcher, Services};
 
-fn main() -> cosmic::iced::Result {
+fn main() -> anyhow::Result<()> {
     init_logging();
-
-    info!(
-        "cosmic-launcher ({})",
-        <app::CosmicLauncher as cosmic::Application>::APP_ID
-    );
+    let args = Args::parse();
+    info!("cosmic-launcher ({APP_ID})");
     info!("Version: {} ({})", VERSION, config::profile());
+    localize::localize();
 
-    // Prepare i18n
-    localize();
+    // pop-launcher, D-Bus and app startup run on tokio; the UI runs on GPUI.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()?;
+    let _guard = runtime.enter();
 
-    app::run()
+    let action = args.subcommand.as_ref().and_then(|task| task.to_action());
+    let (session, activations) =
+        match runtime.block_on(cosmic_gpui::single_instance(APP_ID, action.as_deref()))? {
+            Instance::Forwarded => return Ok(()),
+            Instance::Primary(connection, activations) => (connection, activations),
+        };
+    let gpus = runtime.block_on(async {
+        let system = zbus::Connection::system().await.ok()?;
+        let gpus = cosmic_launch::gpu::enumerate(&system).await?;
+        Some(gpus.collect::<Vec<_>>())
+    });
+    let (requests, responses) = service::start();
+    let services = Services {
+        requests,
+        responses,
+        activations,
+        gpus: Arc::from(gpus.unwrap_or_default()),
+        session: Some(session),
+    };
+
+    gpui_platform::application()
+        .with_quit_mode(QuitMode::Explicit)
+        .run(move |cx| {
+            CosmicTheme::init(cx);
+            CosmicTheme::follow_changes(cx);
+            // Nothing is shown until another launch or a shortcut asks for it.
+            // The launcher keeps itself alive here.
+            let launcher = cx.new(|cx| Launcher::new(services, cx));
+            cx.set_global(Running(launcher));
+        });
+    Ok(())
 }
+
+struct Running(#[allow(dead_code)] gpui::Entity<Launcher>);
+
+impl gpui::Global for Running {}
 
 fn init_logging() {
     use tracing_subscriber::layer::SubscriberExt;
