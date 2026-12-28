@@ -13,19 +13,19 @@ use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
 use gpui::popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions};
+use gpui::prelude::*;
 use gpui::{
     AnyElement, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, ModifiersChangedEvent,
     MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle, SharedString, Size, Subscription,
     WeakEntity, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind,
-    WindowOptions, div, img, point, prelude::*, px, svg,
+    WindowOptions, div, img, point, px, svg,
 };
 use pop_launcher::{GpuPreference, IconSource, SearchResult};
 use tokio::sync::mpsc;
 
-use crate::desktop;
-use crate::fl;
 use crate::state::{Direction, Effect, State, Visibility};
 use crate::tasks::LauncherTasks;
+use crate::{desktop, fl};
 
 pub const APP_ID: &str = "com.system76.CosmicLauncher";
 
