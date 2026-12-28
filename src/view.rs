@@ -15,10 +15,10 @@ use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions}
 use gpui::popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions};
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, ModifiersChangedEvent,
-    MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle, SharedString, Size, Subscription,
-    WeakEntity, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind,
-    WindowOptions, div, img, point, px, svg,
+    AnyElement, AnyWindowHandle, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent,
+    ModifiersChangedEvent, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle, SharedString,
+    Size, Subscription, WeakEntity, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle,
+    WindowKind, WindowOptions, div, img, point, px, svg,
 };
 use pop_launcher::{GpuPreference, IconSource, SearchResult};
 use tokio::sync::mpsc;
@@ -225,14 +225,34 @@ impl Launcher {
                     GpuPreference::SpecificIdx(id) => Some(id as usize),
                 }
                 .map(gpu::Preference::Id);
+                // Asked for now, while the surface and the key press that
+                // chose the app are still there, so the app may take focus.
+                let token = self.surface.as_ref().and_then(|surface| {
+                    // Through the untyped handle: this launcher is the
+                    // window's root view and is already being updated.
+                    AnyWindowHandle::from(surface.window)
+                        .update(cx, |_, window, _| window.request_activation_token())
+                        .ok()
+                        .flatten()
+                });
                 tokio::spawn(async move {
+                    let token = match token {
+                        Some(token) => token.await.ok(),
+                        None => None,
+                    };
+                    let env = token.into_iter().flat_map(|token| {
+                        [
+                            ("XDG_ACTIVATION_TOKEN".to_string(), token.clone()),
+                            ("DESKTOP_STARTUP_ID".to_string(), token),
+                        ]
+                    });
                     if let Err(error) = cosmic_launch::spawn(
                         &session,
                         &app,
                         action.as_deref(),
                         &gpus,
                         gpu_id,
-                        Vec::new(),
+                        env.collect(),
                         &[] as &[String],
                     )
                     .await

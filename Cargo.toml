@@ -22,8 +22,8 @@ anyhow = "1"
 cosmic-gpui = { path = "../cosmic-gpui", features = ["single-instance"] }
 freedesktop-desktop-entry = "0.8.4"
 freedesktop-icons = { package = "cosmic-freedesktop-icons", git = "https://github.com/pop-os/freedesktop-icons" }
-gpui = { git = "https://github.com/DM-CA-AI-Agent/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72" }
-gpui_platform = { git = "https://github.com/DM-CA-AI-Agent/gpui", rev = "dae5f99965b8da7f845223060411f6ad9058de72", features = [
+gpui = { git = "https://github.com/DM-CA-AI-Agent/gpui", rev = "5227acc0561f2b76e280cfac6ac22660869da402" }
+gpui_platform = { git = "https://github.com/DM-CA-AI-Agent/gpui", rev = "5227acc0561f2b76e280cfac6ac22660869da402", features = [
     "font-kit",
     "wayland",
     "x11",
