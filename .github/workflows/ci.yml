@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev libfontconfig-dev libxkbcommon-x11-dev
       - name: install toolchain
         run: rustup show && rustup component add clippy
       - uses: Swatinem/rust-cache@v2
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev libfontconfig-dev libxkbcommon-x11-dev
       - name: install toolchain
         run: rustup show
       - uses: Swatinem/rust-cache@v2

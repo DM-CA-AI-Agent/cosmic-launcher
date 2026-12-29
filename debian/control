@@ -10,6 +10,8 @@ Build-Depends:
   just,
   intltool,
   libxkbcommon-dev,
+  libfontconfig-dev,
+  libxkbcommon-x11-dev,
   libwayland-dev,
   pkg-config,
 Standards-Version: 4.3.0
